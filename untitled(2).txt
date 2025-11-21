@@ -1,0 +1,56 @@
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const database = require('./database');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.static('public'));
+
+// Routes
+// جلب جميع الشعب
+app.get('/api/streams', (req, res) => {
+    database.getAllStreams((err, streams) => {
+        if (err) {
+            return res.status(500).json({ error: err.message });
+        }
+        res.json(streams);
+    });
+});
+
+// جلب مواد شعبة محددة
+app.get('/api/subjects/:streamId', (req, res) => {
+    const streamId = req.params.streamId;
+    database.getSubjectsByStream(streamId, (err, subjects) => {
+        if (err) {
+            return res.status(500).json({ error: err.message });
+        }
+        res.json(subjects);
+    });
+});
+
+// جلب الدروس لمادة محددة
+app.get('/api/lessons/:subjectId', (req, res) => {
+    const subjectId = req.params.subjectId;
+    database.getLessonsBySubject(subjectId, (err, lessons) => {
+        if (err) {
+            return res.status(500).json({ error: err.message });
+        }
+        res.json(lessons);
+    });
+});
+
+// Route أساسي
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// تشغيل الخادم
+app.listen(PORT, () => {
+    console.log(`🚀 الخادم شغال على http://localhost:${PORT}`);
+    console.log('🎓 منصة البكالوريا الجزائرية جاهزة!');
+});

@@ -1,0 +1,70 @@
+// البيانات الأولية للشعب (ستأتي من الـ API لاحقاً)
+const streams = [
+    { id: 1, name: 'شعبة علوم تجريبية', description: 'الرياضيات، العلوم الطبيعية، الفيزياء...' },
+    { id: 2, name: 'شعبة رياضيات', description: 'الرياضيات، الفيزياء، التكنولوجيا...' },
+    { id: 3, name: 'شعبة تقني رياضي', description: 'الهندسة الميكانيكية، الكهربائية...' },
+    { id: 4, name: 'شعبة آداب وفلسفة', description: 'الفلسفة، الآداب، التاريخ والجغرافيا...' },
+    { id: 5, name: 'شعبة تسيير واقتصاد', description: 'الاقتصاد، التسيير، المحاسبة...' },
+    { id: 6, name: 'شعبة لغات أجنبية', description: 'الإنجليزية، الفرنسية، الإسبانية...' }
+];
+
+// عرض الشعب عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    displayStreams();
+});
+
+// عرض جميع الشعب
+function displayStreams() {
+    const container = document.getElementById('streamsContainer');
+    container.innerHTML = '';
+
+    streams.forEach(stream => {
+        const streamCard = document.createElement('div');
+        streamCard.className = 'stream-card';
+        streamCard.innerHTML = `
+            <h3>${stream.name}</h3>
+            <p>${stream.description}</p>
+            <small>انقر لعرض المواد</small>
+        `;
+        streamCard.addEventListener('click', () => loadSubjects(stream.id));
+        container.appendChild(streamCard);
+    });
+}
+
+// تحميل مواد الشعبة
+async function loadSubjects(streamId) {
+    try {
+        // استدعاء الـ API
+        const response = await fetch(`/api/subjects/${streamId}`);
+        const subjects = await response.json();
+
+        // إظهار قسم المواد
+        document.getElementById('subjectsSection').style.display = 'block';
+        document.getElementById('streamTitle').textContent = `مواد ${streams.find(s => s.id === streamId).name}`;
+
+        // عرض المواد
+        const container = document.getElementById('subjectsContainer');
+        container.innerHTML = '';
+
+        subjects.forEach(subject => {
+            const subjectCard = document.createElement('div');
+            subjectCard.className = 'subject-card';
+            subjectCard.innerHTML = `
+                <h3>${subject.name}</h3>
+                <p>${subject.description}</p>
+                <button onclick="viewSubjectDetails(${subject.id})">عرض الدروس</button>
+            `;
+            container.appendChild(subjectCard);
+        });
+
+        // التمرير إلى قسم المواد
+        document.getElementById('subjectsSection').scrollIntoView({ behavior: 'smooth' });
+    } catch (error) {
+        console.error('Error loading subjects:', error);
+    }
+}
+
+// عرض تفاصيل المادة
+function viewSubjectDetails(subjectId) {
+    alert(`سيتم عرض دروس المادة رقم ${subjectId} - هذه الوظيفة تحت التطوير`);
+}

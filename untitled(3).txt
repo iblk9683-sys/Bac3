@@ -1,0 +1,89 @@
+const sqlite3 = require('sqlite3').verbose();
+const path = require('path');
+
+const dbPath = path.join(__dirname, 'bac.db');
+const db = new sqlite3.Database(dbPath);
+
+// تهيئة قاعدة البيانات
+db.serialize(() => {
+    // جدول الشعب
+    db.run(`CREATE TABLE IF NOT EXISTS streams (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        description TEXT,
+        created_date DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    // جدول المواد
+    db.run(`CREATE TABLE IF NOT EXISTS subjects (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        stream_id INTEGER,
+        name TEXT NOT NULL,
+        description TEXT,
+        color TEXT,
+        FOREIGN KEY(stream_id) REFERENCES streams(id)
+    )`);
+
+    // جدول الدروس
+    db.run(`CREATE TABLE IF NOT EXISTS lessons (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        subject_id INTEGER,
+        title TEXT NOT NULL,
+        content TEXT,
+        video_url TEXT,
+        pdf_url TEXT,
+        created_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY(subject_id) REFERENCES subjects(id)
+    )`);
+
+    // إدخال بيانات الشعب
+    const insertStream = db.prepare("INSERT OR IGNORE INTO streams (id, name, description) VALUES (?, ?, ?)");
+    const streams = [
+        [1, 'شعبة علوم تجريبية', 'الرياضيات، العلوم الطبيعية، الفيزياء، الكيمياء، علوم الحياة والأرض'],
+        [2, 'شعبة رياضيات', 'الرياضيات، الفيزياء، التكنولوجيا، العلوم الهندسية'],
+        [3, 'شعبة تقني رياضي', 'الهندسة الميكانيكية، الكهربائية، المدنية، الإلكترونية'],
+        [4, 'شعبة آداب وفلسفة', 'الفلسفة، الآداب، التاريخ والجغرافيا، العلوم الإسلامية'],
+        [5, 'شعبة تسيير واقتصاد', 'الاقتصاد، التسيير، المحاسبة، التسويق'],
+        [6, 'شعبة لغات أجنبية', 'الإنجليزية، الفرنسية، الإسبانية، الألمانية']
+    ];
+    streams.forEach(stream => insertStream.run(stream));
+    insertStream.finalize();
+
+    // إدخال بيانات المواد
+    const insertSubject = db.prepare("INSERT OR IGNORE INTO subjects (id, stream_id, name, description) VALUES (?, ?, ?, ?)");
+    const subjects = [
+        // مواد علوم تجريبية
+        [1, 1, 'الرياضيات', 'الجبر، التحليل، الهندسة، الإحصاء'],
+        [2, 1, 'العلوم الطبيعية', 'علم الأحياء، البيولوجيا، الجيولوجيا'],
+        [3, 1, 'الفيزياء', 'الميكانيك، الكهرباء، البصريات'],
+        [4, 1, 'الكيمياء', 'العناصر، التفاعلات، المحاليل'],
+        [5, 1, 'علوم الحياة والأرض', 'علم الأحياء، الجيولوجيا'],
+        
+        // مواد رياضيات
+        [6, 2, 'الرياضيات', 'الجبر المتقدم، التحليل الرياضي'],
+        [7, 2, 'الفيزياء', 'الفيزياء النظرية والتطبيقية'],
+        [8, 2, 'التكنولوجيا', 'التكنولوجيا والعلوم الهندسية']
+    ];
+    subjects.forEach(subject => insertSubject.run(subject));
+    insertSubject.finalize();
+});
+
+// دوال قاعدة البيانات
+class Database {
+    // جلب جميع الشعب
+    getAllStreams(callback) {
+        db.all("SELECT * FROM streams ORDER BY id", callback);
+    }
+
+    // جلب مواد شعبة محددة
+    getSubjectsByStream(streamId, callback) {
+        db.all("SELECT * FROM subjects WHERE stream_id = ? ORDER BY id", [streamId], callback);
+    }
+
+    // جلب دروس مادة محددة
+    getLessonsBySubject(subjectId, callback) {
+        db.all("SELECT * FROM lessons WHERE subject_id = ? ORDER BY id", [subjectId], callback);
+    }
+}
+
+module.exports = new Database();
